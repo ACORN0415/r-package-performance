@@ -1,0 +1,11 @@
+package,default_branch,commit,readme
+FNN,kd-query-openmp,2bfa943722e7ad0082ffa5890a67cde90e360eae,https://github.com/ACORN0415/FNN#original-vs-modified-validation
+Hmisc,rcorr-openmp,1a5376f5c348ad268fe1fc4bdcd8917ef4b38cd9,https://github.com/ACORN0415/Hmisc#original-vs-modified-validation
+cluster,silhouette-openmp-experiment,ae9f66478d799c29d2928a8968e28466df3f92b6,https://github.com/ACORN0415/cluster#original-vs-modified-validation
+dtw,dtwdist-parallel,c000e2ce3e046baf0ef811d6219f8cbfb408c568,https://github.com/ACORN0415/dtw#original-vs-modified-validation
+e1071,naive-bayes-batch,d5639a6f5677540aec663e0d437f1bf9da5c2784,https://github.com/ACORN0415/e1071#original-vs-modified-validation
+energy,dcov-openmp-cuda-probe,70b296e7b83e243d332973ae7b1bf69ef42a817c,https://github.com/ACORN0415/energy#original-vs-modified-validation
+irr,kripp-alpha-native,8d748789ea3707b80d813c022a75f7eca15b33ef,https://github.com/ACORN0415/irr#original-vs-modified-validation
+psych,corr-test-ci-labels,2ba6d5e27442576ec9b8983dfdb83389da304916,https://github.com/ACORN0415/psych#original-vs-modified-validation
+randomForest,regression-predict-openmp,967b46df79e94220f1337643179e26ea83ebfae8,https://github.com/ACORN0415/randomForest#original-vs-modified-validation
+vegan,bray-cpu-cuda,a664500caa64ca4be9867427999ee82b70f3cbf3,https://github.com/ACORN0415/vegan#original-vs-modified-validation

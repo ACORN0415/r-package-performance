@@ -1,0 +1,30 @@
+[submodule "packages/FNN"]
+	path = packages/FNN
+	url = https://github.com/ACORN0415/FNN.git
+[submodule "packages/Hmisc"]
+	path = packages/Hmisc
+	url = https://github.com/ACORN0415/Hmisc.git
+[submodule "packages/cluster"]
+	path = packages/cluster
+	url = https://github.com/ACORN0415/cluster.git
+[submodule "packages/dtw"]
+	path = packages/dtw
+	url = https://github.com/ACORN0415/dtw.git
+[submodule "packages/e1071"]
+	path = packages/e1071
+	url = https://github.com/ACORN0415/e1071.git
+[submodule "packages/energy"]
+	path = packages/energy
+	url = https://github.com/ACORN0415/energy.git
+[submodule "packages/irr"]
+	path = packages/irr
+	url = https://github.com/ACORN0415/irr.git
+[submodule "packages/psych"]
+	path = packages/psych
+	url = https://github.com/ACORN0415/psych.git
+[submodule "packages/randomForest"]
+	path = packages/randomForest
+	url = https://github.com/ACORN0415/randomForest.git
+[submodule "packages/vegan"]
+	path = packages/vegan
+	url = https://github.com/ACORN0415/vegan.git
