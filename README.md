@@ -86,3 +86,22 @@ R 패키지 10개에서 병목을 찾아 수정하고, 같은 입력으로 각 �
 ```bash
 git clone --recurse-submodules https://github.com/ACORN0415/r-package-performance.git
 ```
+
+## 확장 검증
+
+서브모듈은 아래 확장 변경을 검증한 커밋에 고정되어 있습니다. 위의 표와 기존 CSV는 1차 실험 결과입니다.
+
+| 패키지 | 확장한 계산 |
+|---|---|
+| vegan | 22개 거리 지표의 공통 쌍 순회·결과 처리, 관측치 재배치, OpenMP |
+| e1071 | 혼합형·범주형 Naive Bayes와 클래스 예측 배치화 |
+| irr | 일치 행렬 범주 집계, 순서형 불일치 계산의 이차 시간 알고리즘 |
+| Hmisc | 완전한 열의 순위와 중심화 결과 재사용 |
+| energy | 연속 메모리에서 거리 중심화, 거리 계산 병렬화 |
+| randomForest | 분류 트리 순회와 투표를 행 단위로 병렬화 |
+| cluster | 거리 객체 복사 제거, 출력 행 타일 단위 누적 |
+| FNN | 자기 질의·엔트로피·KL 계산에 kd-tree 작업 공간 재사용 |
+| dtw | 무제한 윈도우의 임시 배열 제거, 기본 symmetric2 점화식 전용 경로 |
+| psych | Spearman 순위 재사용, corr.p 신뢰구간 행 이름 일괄 처리 |
+
+[확장 커밋 목록](benchmarks/expanded-fork-commits.csv) · [공통 비교](benchmarks/expanded-validation.csv) · [확장 경로별 비교](benchmarks/expanded-targeted.csv) · [vegan](benchmarks/expanded-vegan.csv) · [e1071](benchmarks/expanded-e1071.csv) · [irr](benchmarks/expanded-irr.csv)

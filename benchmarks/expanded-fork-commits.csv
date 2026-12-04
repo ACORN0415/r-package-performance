@@ -1,0 +1,11 @@
+package,default_branch,commit,readme
+FNN,kd-query-openmp,72e946d950fe72cd3c0208fccbbc9f11085d590d,https://github.com/ACORN0415/FNN#expanded-optimization
+Hmisc,rcorr-openmp,6bbacbd130c7a11c4be8f11afc1b57c1bd8374d8,https://github.com/ACORN0415/Hmisc#expanded-optimization
+cluster,silhouette-openmp-experiment,6a08783a686db52a199223d6cd7b434affd26cd1,https://github.com/ACORN0415/cluster#expanded-optimization
+dtw,dtwdist-parallel,301546e079825eeed05e7e2b2404038901816c68,https://github.com/ACORN0415/dtw#expanded-optimization
+e1071,naive-bayes-batch,af017fcd9e69ac23e538e319fffee4058383d8ec,https://github.com/ACORN0415/e1071#expanded-optimization
+energy,dcov-openmp-cuda-probe,4b10f637177250517d452e47dc1e4ade673a11b9,https://github.com/ACORN0415/energy#expanded-optimization
+irr,kripp-alpha-native,b9f7f5276ec63e110aaae13dd63a63422df217c6,https://github.com/ACORN0415/irr#expanded-optimization
+psych,corr-test-ci-labels,df5d628cf20176849b3e5110930f573a75b2ae2b,https://github.com/ACORN0415/psych#expanded-optimization
+randomForest,regression-predict-openmp,e760ce766c4b0bb251fce631e5a821a27df195e0,https://github.com/ACORN0415/randomForest#expanded-optimization
+vegan,bray-cpu-cuda,e876f36226aa4e9b172a7799dd0dda6b82e93e77,https://github.com/ACORN0415/vegan#expanded-optimization
