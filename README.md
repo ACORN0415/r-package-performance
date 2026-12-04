@@ -1,107 +1,108 @@
-# R 패키지 성능 개선 모음
+# R package performance collection
 
-R 패키지 10개에서 병목을 찾아 수정하고, 같은 입력으로 각 패키지의 원본과 수정본을 비교했습니다. [포크 목록](#포크-목록)에서 작업 브랜치와 검증 결과를 볼 수 있습니다. `packages/`의 Git 서브모듈은 검증 결과를 문서화한 커밋을 가리킵니다.
+[한국어](README.ko.md)
 
-## 포크 목록
+This collection documents performance changes in ten R package forks. Each package was compared with its original on the same inputs. The Git submodules under `packages/` point to the commits used for the expanded validation.
 
-| 패키지 | 변경 대상 | 큰 입력에서의 대표 결과 | 작업 브랜치 |
+## Forks
+
+| Package | Operation | Representative large input | Working branch |
 |---|---|---:|---|
-| [vegan](https://github.com/ACORN0415/vegan) | Bray–Curtis 거리 | CUDA 7.98배 | `bray-cpu-cuda` |
-| [e1071](https://github.com/ACORN0415/e1071) | Naive Bayes 확률 예측 | 68.16배 | `naive-bayes-batch` |
-| [irr](https://github.com/ACORN0415/irr) | Krippendorff’s alpha | 288.31배 | `kripp-alpha-native` |
-| [Hmisc](https://github.com/ACORN0415/Hmisc) | Spearman 상관 | 5.90배 | `rcorr-openmp` |
-| [energy](https://github.com/ACORN0415/energy) | 거리 공분산 순열 검정 | CPU 2.33배 | `dcov-openmp-cuda-probe` |
-| [randomForest](https://github.com/ACORN0415/randomForest) | 수치형 회귀 예측 | 5.67배 | `regression-predict-openmp` |
-| [cluster](https://github.com/ACORN0415/cluster) | 실루엣 점수 | 8스레드에서 22% 느림 | `silhouette-openmp-experiment` |
-| [FNN](https://github.com/ACORN0415/FNN) | kd-tree 최근접 이웃 | 6.29배 | `kd-query-openmp` |
-| [dtw](https://github.com/ACORN0415/dtw) | 여러 시계열 쌍의 DTW | 2.32배 | `dtwdist-parallel` |
-| [psych](https://github.com/ACORN0415/psych) | 상관계수 신뢰구간 | 23.54배 | `corr-test-ci-labels` |
+| [vegan](https://github.com/ACORN0415/vegan) | Bray–Curtis distance | 7.98× with CUDA | `bray-cpu-cuda` |
+| [e1071](https://github.com/ACORN0415/e1071) | Naive Bayes probability prediction | 68.16× | `naive-bayes-batch` |
+| [irr](https://github.com/ACORN0415/irr) | Krippendorff’s alpha | 288.31× | `kripp-alpha-native` |
+| [Hmisc](https://github.com/ACORN0415/Hmisc) | Spearman correlation | 5.90× | `rcorr-openmp` |
+| [energy](https://github.com/ACORN0415/energy) | Distance covariance permutation test | 2.33× on CPU | `dcov-openmp-cuda-probe` |
+| [randomForest](https://github.com/ACORN0415/randomForest) | Numeric regression prediction | 5.67× | `regression-predict-openmp` |
+| [cluster](https://github.com/ACORN0415/cluster) | Silhouette score | 22% slower at eight threads | `silhouette-openmp-experiment` |
+| [FNN](https://github.com/ACORN0415/FNN) | kd-tree nearest-neighbor queries | 6.29× | `kd-query-openmp` |
+| [dtw](https://github.com/ACORN0415/dtw) | DTW across time-series pairs | 2.32× | `dtwdist-parallel` |
+| [psych](https://github.com/ACORN0415/psych) | Correlation confidence intervals | 23.54× | `corr-test-ci-labels` |
 
-가속률은 같은 입력의 **원본 1스레드 중앙값 ÷ 수정본 중앙값**입니다. CPU 병렬 경로는 8스레드, dtw는 R 프로세스 8개를 사용했습니다. e1071, irr, psych는 수정본도 1스레드입니다.
+Speedups use the original single-thread median divided by the modified median. The parallel CPU paths used eight threads, and dtw used eight R processes. The e1071, irr, and psych modifications used one thread.
 
-## 패키지별 변경 방식
+## Changes by package
 
 ### vegan · Bray–Curtis
 
-- 기존 R 전처리와 packed `dist` 구성을 유지하고, 유한한 비음수 수치형 밀집 행렬에 FP64 가속 경로를 추가했습니다.
-- CPU는 거리 쌍을 독립적인 OpenMP 작업으로 나눕니다. CUDA는 거리 쌍을 장치에서 계산하고 타일 단위로 호스트에 복사합니다. 기본 백엔드는 원본이며 R 옵션으로 CPU 또는 GPU를 선택합니다.
-- 4,500 × 96 입력에서 원본 1,462.4ms, OpenMP 419.5ms, CUDA 183.2ms였습니다. 20행의 실제 `dune`에서는 원본 0.154ms, GPU 1.345ms였습니다. CUDA 시간에는 전송이 포함됩니다. [상세 검증](https://github.com/ACORN0415/vegan#original-vs-modified-validation)
+- Added FP64 paths for finite, nonnegative dense numeric matrices while retaining R preprocessing and the packed `dist` representation.
+- OpenMP distributes independent distance pairs. CUDA computes the pairs on the device and copies results to the host in tiles. The original path is the default, and R options select CPU or GPU acceleration.
+- For a 4,500 × 96 input, the original took 1,462.4 ms, OpenMP took 419.5 ms, and CUDA took 183.2 ms including transfers. On the 20-row real `dune` dataset, the original took 0.154 ms and CUDA took 1.345 ms. [Validation details](https://github.com/ACORN0415/vegan#original-vs-modified-validation)
 
 ### e1071 · Naive Bayes
 
-- 행마다 호출하던 가우시안 밀도 계산을 클래스·변수 단위의 벡터 연산으로 묶었습니다. 확률 임계값, 결측 관측값 처리, 로그 점수의 정규화는 기존 계산을 따릅니다.
-- 지원되는 수치형 모델은 배치 경로를 사용하며, 범주형 모델과 특수한 입력은 기존 경로에서 처리합니다.
-- 결측 5%를 넣은 24,000행 예측은 6,877.3ms에서 100.9ms로 줄었습니다. 실제 `iris`와 Pima 데이터에서도 확률값이 일치했습니다. [상세 검증](https://github.com/ACORN0415/e1071#original-vs-modified-validation)
+- Batched Gaussian density calculations by class and predictor. Probability thresholds, missing observations, and log-score normalization follow the original implementation.
+- The initial batched path covers supported numeric models. Categorical models and special inputs use the original path in that version.
+- With 24,000 rows and 5% missing observations, prediction went from 6,877.3 ms to 100.9 ms. Probabilities also matched on the real iris and Pima datasets. [Validation details](https://github.com/ACORN0415/e1071#original-vs-modified-validation)
 
 ### irr · Krippendorff’s alpha
 
-- 평가자 쌍마다 범주를 다시 검색하던 R 반복을, 범주 인덱스를 한 번 계산한 뒤 C에서 일치 행렬을 누적하는 방식으로 바꿨습니다.
-- 대상과 평가자 쌍의 순회 순서, 결측값 처리, 가중치와 대칭 행렬 갱신은 기존과 같습니다.
-- 평가자 24명 × 대상 3,000개, 결측 12%의 interval 사례에서 2,390.6ms가 8.29ms로 줄었습니다. [상세 검증](https://github.com/ACORN0415/irr#original-vs-modified-validation)
+- Precomputed category indices and accumulated the coincidence matrix in C. Subject and rater-pair traversal, missing-value handling, weights, and symmetric matrix updates follow the original calculation.
+- For the interval case with 24 raters, 3,000 subjects, and 12% missing values, time went from 2,390.6 ms to 8.29 ms. [Validation details](https://github.com/ACORN0415/irr#original-vs-modified-validation)
 
 ### Hmisc · rcorr
 
-- Fortran의 변수 쌍 계산을 OpenMP로 나눴습니다. 각 스레드가 결측 제거와 Spearman 순위 계산에 필요한 작업 배열을 따로 사용합니다.
-- 쌍별 합산과 순위 계산을 유지했습니다. 상관계수, 유효 표본 수, p값이 일치했습니다.
-- 1,200 × 128 Spearman 입력에서 965.1ms가 163.5ms로 줄었습니다. R 4.1.2 호스트에서는 기존 R 래퍼와 Fortran 커널을 분리해 검증했습니다. [상세 검증](https://github.com/ACORN0415/Hmisc#original-vs-modified-validation)
+- Parallelized variable pairs in Fortran with OpenMP. Each thread uses its own workspace for removing missing observations and computing Spearman ranks.
+- Pairwise summation and ranking were preserved. Correlation coefficients, valid sample counts, and p-values matched.
+- The 1,200 × 128 Spearman case went from 965.1 ms to 163.5 ms. On the R 4.1.2 host, validation used the existing R wrapper and Fortran kernel separately. [Validation details](https://github.com/ACORN0415/Hmisc#original-vs-modified-validation)
 
-### energy · 거리 공분산 순열 검정
+### energy · Distance covariance permutation test
 
-- R 메인 스레드에서 기존 순서로 순열을 생성하고, 순열마다 독립적인 행렬 합산을 OpenMP 작업으로 분배했습니다. 각 합산의 순서도 유지해 순열 결과, p값, 최종 R 난수 상태가 일치했습니다.
-- 1,200행·127회 순열에서 전체 CPU 호출이 384.6ms에서 164.7ms로 줄었습니다. CUDA는 이미 중심화된 행렬을 받는 별도 실험으로 제공됩니다. [상세 검증](https://github.com/ACORN0415/energy#original-vs-modified-validation)
+- The R main thread generates permutations in the original order. OpenMP distributes independent matrix sums and preserves each sum's operation order. Permutation results, p-values, and the final R random number generator state matched.
+- The full CPU call for 1,200 rows and 127 permutations went from 384.6 ms to 164.7 ms. The CUDA experiment takes already-centered matrices. [Validation details](https://github.com/ACORN0415/energy#original-vs-modified-validation)
 
-### randomForest · 회귀 예측
+### randomForest · Regression prediction
 
-- 수치형 회귀 예측에서는 관측 행을 스레드별로 분할하고, 각 행의 트리를 원래 순서대로 순회합니다. 재사용한 트리 예측 루틴이 담당 행의 결과를 씁니다.
-- 분류, 범주형 예측 및 근접도 계산은 기존 경로를 사용합니다. 트리별 예측과 터미널 노드도 원본과 대조했습니다.
-- 150트리에서 35,000행 예측은 347.1ms에서 61.2ms로 줄었습니다. [상세 검증](https://github.com/ACORN0415/randomForest#original-vs-modified-validation)
+- Distributed numeric regression prediction rows across threads. Trees are traversed in the original order for each row, with the existing prediction routine writing the assigned output.
+- The initial change uses existing paths for classification, categorical prediction, and proximities. Tree-level predictions and terminal nodes were compared against the original.
+- With 150 trees and 35,000 prediction rows, time went from 347.1 ms to 61.2 ms. [Validation details](https://github.com/ACORN0415/randomForest#original-vs-modified-validation)
 
-### cluster · 실루엣 실험
+### cluster · Silhouette experiment
 
-- 삼각 거리 배열을 순회하며 양쪽 관측치에 누적하던 계산을, 스레드가 각 관측치의 출력 행을 독점하는 방식으로 바꿨습니다. 관측치별 거리의 더하기 순서는 유지했습니다.
-- 4,200행에서 원본 121.4ms, 수정본 8스레드 148.0ms였습니다. 거리 행렬을 이미 계산한 상태에서 측정했으며 이 구현은 실험용입니다. [상세 검증](https://github.com/ACORN0415/cluster#original-vs-modified-validation)
+- Assigned each output row to a single worker while retaining the per-observation summation order over distances.
+- With distances already computed for 4,200 observations, the original took 121.4 ms and the eight-thread experimental version took 148.0 ms. [Validation details](https://github.com/ACORN0415/cluster#original-vs-modified-validation)
 
-### FNN · kd-tree 질의
+### FNN · kd-tree queries
 
-- ANN의 표준 kd-tree 검색에서 쓰던 공유 상태를 질의별 상태로 옮겼습니다. 트리는 공유하고, 각 스레드가 자신의 최근접 후보 큐를 재사용해 여러 질의를 처리합니다.
-- 동점과 중복 관측값을 포함해 이웃 순서와 거리가 일치했습니다. 참조 12,000개·질의 4,000개·16차원에서 트리 구축을 포함해 2,204.1ms가 350.2ms로 줄었습니다. [상세 검증](https://github.com/ACORN0415/FNN#original-vs-modified-validation)
+- Moved shared ANN search state into query-local state. Workers share the tree and reuse their own nearest-neighbor candidate queue.
+- Neighbor order and distances matched, including ties and duplicates. With 12,000 reference points, 4,000 queries, and 16 dimensions, time including tree construction went from 2,204.1 ms to 350.2 ms. [Validation details](https://github.com/ACORN0415/FNN#original-vs-modified-validation)
 
-### dtw · 여러 시계열 쌍
+### dtw · Time-series pairs
 
-- `dtwDist()`의 기본 수치형 행렬 계산에서 대상 시계열을 묶어 독립 R 프로세스에 나눕니다. 각 쌍에 대한 기존 동적 계획법을 그대로 사용하고 결과 순서와 차원 이름을 유지합니다.
-- Unix 계열에서 R 옵션으로 병렬 실행을 선택합니다. 사용자 정의 인자가 있거나 작업 중 경고·오류가 발생하면 기존 경로에서 처리합니다.
-- 길이 155의 시계열 1,344쌍에서 1,637.9ms가 704.8ms로 줄었습니다. 작은 Nottingham 기온 사례에서는 프로세스 실행 비용으로 원본이 더 빨랐습니다. [상세 검증](https://github.com/ACORN0415/dtw#original-vs-modified-validation)
+- Distributed batches of target series in the default numeric `dtwDist()` path across independent R processes. Each pair uses the original dynamic program, with output ordering and dimension names preserved.
+- An R option enables parallel execution on Unix-like systems. Custom arguments and worker warnings or errors use the original path.
+- For 1,344 pairs of length-155 series, time went from 1,637.9 ms to 704.8 ms. The original was faster on the small Nottingham temperature case because of process overhead. [Validation details](https://github.com/ACORN0415/dtw#original-vs-modified-validation)
 
-### psych · 상관계수 신뢰구간
+### psych · Correlation confidence intervals
 
-- 프로파일에서 큰 비용을 차지하던 신뢰구간 데이터 프레임의 반복 행 이름 지정을, 이름을 벡터로 만든 뒤 한 번에 적용하는 방식으로 바꿨습니다. 통계량 계산은 그대로 유지하고, 중복 이름은 기존 방식으로 처리합니다.
-- 300 × 135 입력에서 신뢰구간을 켜면 1,213.4ms가 51.5ms로 줄었습니다. 신뢰구간을 끈 조건에서는 44.0ms와 47.3ms였습니다. [상세 검증](https://github.com/ACORN0415/psych#original-vs-modified-validation)
+- Built confidence-interval row names as a vector and applied them in one assignment. Statistical calculations were preserved, and duplicate names use the original handling.
+- For a 300 × 135 input with confidence intervals, time went from 1,213.4 ms to 51.5 ms. With intervals disabled, the original and modified timings were 44.0 ms and 47.3 ms. [Validation details](https://github.com/ACORN0415/psych#original-vs-modified-validation)
 
-## 검증 자료
+## Validation data
 
-- 실제 데이터와 합성 데이터 **33개 사례**에서 원본과 수정본의 반환값, 속성, 경고가 모두 일치했습니다.
-- Ryzen 5 5600, R 4.1.2, GPU는 RTX 3080에서 준비 호출 한 번 후 3회 중앙값을 기록했습니다. 합성 데이터 시드는 `20261203`입니다.
-- [전체 성능 요약 CSV](benchmarks/validation-summary.csv)와 [검증 커밋 목록](benchmarks/fork-commits.csv)을 제공합니다.
+- Return values, attributes, and warnings matched across **33 real and synthetic cases**.
+- Benchmarks ran on a Ryzen 5 5600 with R 4.1.2, and CUDA cases used an RTX 3080. Results are medians of three calls after one warm-up. The synthetic input seed was `20261203`.
+- [Complete performance CSV](benchmarks/validation-summary.csv) · [Validation commits](benchmarks/fork-commits.csv)
 
 ```bash
 git clone --recurse-submodules https://github.com/ACORN0415/r-package-performance.git
 ```
 
-## 확장 검증
+## Expanded validation
 
-서브모듈은 아래 확장 변경을 검증한 커밋에 고정되어 있습니다. 위의 표와 기존 CSV는 1차 실험 결과입니다.
+The submodules are pinned to the commits validated for the changes below. The summary table and initial CSV above cover the first round.
 
-| 패키지 | 확장한 계산 |
+| Package | Expanded change |
 |---|---|
-| vegan | 22개 거리 지표의 공통 쌍 순회·결과 처리, 관측치 재배치, OpenMP |
-| e1071 | 혼합형·범주형 Naive Bayes와 클래스 예측 배치화 |
-| irr | 일치 행렬 범주 집계, 순서형 불일치 계산의 이차 시간 알고리즘 |
-| Hmisc | 완전한 열의 순위와 중심화 결과 재사용 |
-| energy | 연속 메모리에서 거리 중심화, 거리 계산 병렬화 |
-| randomForest | 분류 트리 순회와 투표를 행 단위로 병렬화 |
-| cluster | 거리 객체 복사 제거, 출력 행 타일 단위 누적 |
-| FNN | 자기 질의·엔트로피·KL 계산에 kd-tree 작업 공간 재사용 |
-| dtw | 무제한 윈도우의 임시 배열 제거, 기본 symmetric2 점화식 전용 경로 |
-| psych | Spearman 순위 재사용, corr.p 신뢰구간 행 이름 일괄 처리 |
+| vegan | Shared pair traversal and result handling for 22 distance methods, observation repacking, and OpenMP |
+| e1071 | Batched mixed and categorical Naive Bayes and class prediction |
+| irr | Per-category coincidence counts and quadratic-time ordinal disagreement |
+| Hmisc | Reuse of ranks and centered values for complete columns |
+| energy | Contiguous centered distance matrices and parallel distance calculation |
+| randomForest | Parallel classification tree traversal and voting by row |
+| cluster | Direct distance reads and tiled output accumulation |
+| FNN | kd-tree workspace reuse for self-queries, entropy, and KL estimates |
+| dtw | Removed temporary matrices for unrestricted windows and added a dedicated symmetric2 recurrence |
+| psych | Reused Spearman ranks and bulk-assigned `corr.p` confidence-interval row names |
 
-[확장 커밋 목록](benchmarks/expanded-fork-commits.csv) · [공통 비교](benchmarks/expanded-validation.csv) · [확장 경로별 비교](benchmarks/expanded-targeted.csv) · [vegan](benchmarks/expanded-vegan.csv) · [e1071](benchmarks/expanded-e1071.csv) · [irr](benchmarks/expanded-irr.csv)
+[Expanded commits](benchmarks/expanded-fork-commits.csv) · [Common comparison](benchmarks/expanded-validation.csv) · [Targeted comparison](benchmarks/expanded-targeted.csv) · [vegan](benchmarks/expanded-vegan.csv) · [e1071](benchmarks/expanded-e1071.csv) · [irr](benchmarks/expanded-irr.csv)
